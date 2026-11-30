@@ -1,6 +1,5 @@
 -- INC-2102 Database Writer (SQL mode): one row per FT1 charge.
 -- ${charges} is the JSON list built by dft_charges_transformer.js; OPENJSON turns it into rows.
--- Requires database compatibility level 130 or higher.
 INSERT INTO DFT_Charges
 (transaction_id, visit_number, mrn, service_date, transaction_type, charge_code, charge_desc,
  quantity, amount, department, diagnosis_code, ordered_by, procedure_code, code_system,
