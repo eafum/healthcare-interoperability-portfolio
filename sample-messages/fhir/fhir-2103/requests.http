@@ -1,0 +1,39 @@
+### The bug: vendor creates patients with a plain POST (no identifier check)
+POST https://hapi.fhir.org/baseR4/Patient
+Content-Type: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [{ "system": "http://testhosp.example.org/mrn", "value": "9180" }],
+  "name": [{ "family": "Owusu", "given": ["Kwame"] }],
+  "gender": "male",
+  "birthDate": "1985-02-14"
+}
+
+### Prove the duplicate
+GET https://hapi.fhir.org/baseR4/Patient?identifier=http://testhosp.example.org/mrn|9180
+
+### Fix 1: conditional update (create if new, update if it exists)
+PUT https://hapi.fhir.org/baseR4/Patient?identifier=http://testhosp.example.org/mrn|9182
+Content-Type: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [{ "system": "http://testhosp.example.org/mrn", "value": "9182" }],
+  "name": [{ "family": "Owusu", "given": ["Kwame"] }],
+  "gender": "male",
+  "birthDate": "1985-02-14"
+}
+
+### Fix 2: conditional create (create only if no patient has this MRN)
+POST https://hapi.fhir.org/baseR4/Patient
+Content-Type: application/fhir+json
+If-None-Exist: identifier=http://testhosp.example.org/mrn|9182
+
+{
+  "resourceType": "Patient",
+  "identifier": [{ "system": "http://testhosp.example.org/mrn", "value": "9182" }],
+  "name": [{ "family": "Owusu", "given": ["Kwame"] }],
+  "gender": "male",
+  "birthDate": "1985-02-15"
+}

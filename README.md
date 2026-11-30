@@ -22,7 +22,7 @@ Built by **Eugene Afum-Agyei** as part of the Data InterOps program (June 2026 �
 | 6 | **Lab results: lab → OpenEMR** | ORU^R01 | MLLP → file + SFTP | OpenEMR EHR | Results matched to order (ORC/OBR placer number), patient and provider NPI; filed to the chart with OBX.8 abnormal flags; queue-on-failure verified with an SFTP outage test |
 | 7 | **Charges → SQL** ([INC-2058](docs/tickets/INC-2058.md), [INC-2102](docs/tickets/INC-2102.md)) | DFT^P03 | MLLP | SQL Server | One row per FT1 (loop + OPENJSON); CPT/HCPCS, NDC and Z-segment revenue code; duplicate prevention on transaction ID; credits linked to the original charge |
 | 8 | **Immunizations → registry table** | VXU^V04 (v2.5.1) | MLLP | SQL Server | RXA/RXR/OBX parsing (CVX, MVX, lot, VFC eligibility); add / update / delete via RXA.21 with `MERGE` on ORC.3 and soft deletes |
-| 9 | **ADT → FHIR** | ADT^A01, A04 | MLLP → HTTPS | HAPI FHIR R4 | PID → Patient, PV1 → Encounter in one **transaction Bundle**; `urn:uuid` linking; conditional `PUT` on MRN and visit number (idempotent) |
+| 9 | **ADT → FHIR** ([FHIR-2103](docs/tickets/FHIR-2103.md)) | ADT^A01, A04 | MLLP → HTTPS | HAPI FHIR R4 | PID → Patient, PV1 → Encounter in one **transaction Bundle**; `urn:uuid` linking; conditional `PUT` on MRN and visit number (idempotent) |
 | 10 | **ORM → FHIR** | ORM^O01 | MLLP → HTTPS | HAPI FHIR R4 | Patient + Encounter + **ServiceRequest** (ORC + OBR) with references to both |
 | 11 | **ORU → FHIR** ([FHIR-2101](docs/tickets/FHIR-2101.md)) | ORU^R01 | MLLP → HTTPS | HAPI FHIR R4 | One **Observation per OBX** (loop), **DiagnosticReport** with `result` links, order updated to `completed`; LOINC, UCUM, reference ranges, interpretation flags |
 | 12 | **Lab results with comments and corrections → SQL** ([INC-2071](docs/tickets/INC-2071.md)) | ORU^R01 | MLLP | SQL Server | Walks all segments in order so each NTE attaches to its OBX; one row per result; corrected results (OBX.11 = C) replace the original via filler order + LOINC key |
@@ -95,6 +95,7 @@ Real-world style incidents worked from report to fix:
 - [INC-2102: Charges missing when one DFT carries several charges (DFT^P03)](docs/tickets/INC-2102.md)
 - [INC-2093: Pharmacy orders not reaching the pharmacy (RDE^O11)](docs/tickets/INC-2093.md)
 - [FHIR-2101: Lab results not showing correctly in the patient app (ORU → FHIR)](docs/tickets/FHIR-2101.md)
+- [FHIR-2103: Duplicate patients in the patient app (POST vs conditional PUT)](docs/tickets/FHIR-2103.md)
 
 ---
 
