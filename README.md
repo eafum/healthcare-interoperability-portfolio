@@ -25,7 +25,7 @@ Built by **Eugene Afum-Agyei** as part of the Data InterOps program (June 2026 �
 | 9 | **ADT → FHIR** ([FHIR-2103](docs/tickets/FHIR-2103.md)) | ADT^A01, A04 | MLLP → HTTPS | HAPI FHIR R4 | PID → Patient, PV1 → Encounter in one **transaction Bundle**; `urn:uuid` linking; conditional `PUT` on MRN and visit number (idempotent) |
 | 10 | **ORM → FHIR** | ORM^O01 | MLLP → HTTPS | HAPI FHIR R4 | Patient + Encounter + **ServiceRequest** (ORC + OBR) with references to both |
 | 11 | **ORU → FHIR** ([FHIR-2101](docs/tickets/FHIR-2101.md)) | ORU^R01 | MLLP → HTTPS | HAPI FHIR R4 | One **Observation per OBX** (loop), **DiagnosticReport** with `result` links, order updated to `completed`; LOINC, UCUM, reference ranges, interpretation flags |
-| 12 | **Lab results with comments and corrections → SQL** ([INC-2071](docs/tickets/INC-2071.md)) | ORU^R01 | MLLP | SQL Server | Walks all segments in order so each NTE attaches to its OBX; one row per result; corrected results (OBX.11 = C) replace the original via filler order + LOINC key |
+| 12 | **Lab results with comments and corrections → SQL** ([INC-2071](docs/tickets/INC-2071.md), [INC-2105](docs/tickets/INC-2105.md)) | ORU^R01 | MLLP | SQL Server | Walks all segments in order so each NTE attaches to its OBX; one row per result; corrected results (OBX.11 = C) replace the original via filler order + LOINC key; early ACK plus queue-on-failure, verified with a database outage test |
 | 13 | **Patient merge** ([INC-2084](docs/tickets/INC-2084.md)) | ADT^A40 | MLLP | SQL Server | PID.3 survivor / MRG.1 retired; validation before any change; results re-pointed with the original MRN kept for audit; merge log |
 | 14 | **Pharmacy orders** ([INC-2093](docs/tickets/INC-2093.md)) | RDE^O11 | MLLP | SQL Server | ORC.1 order control (NW / DC / CA / XO / HD) mapped to order status; NDC drug, dose, frequency, route and dispense quantity from RXE/RXR; upsert on placer order + MRN; required-field validation |
 
@@ -96,6 +96,7 @@ Real-world style incidents worked from report to fix:
 - [INC-2093: Pharmacy orders not reaching the pharmacy (RDE^O11)](docs/tickets/INC-2093.md)
 - [FHIR-2101: Lab results not showing correctly in the patient app (ORU → FHIR)](docs/tickets/FHIR-2101.md)
 - [FHIR-2103: Duplicate patients in the patient app (POST vs conditional PUT)](docs/tickets/FHIR-2103.md)
+- [INC-2105: Duplicate lab results every morning (ACK timing, resends and queuing)](docs/tickets/INC-2105.md)
 
 ---
 
@@ -107,6 +108,7 @@ Real problems found and fixed while building these interfaces (full list in [`do
 - SQL Server rejected empty strings for `DATETIME2`; fixed with `DateUtil` conversion plus `NULLIF`.
 - Resent messages created duplicates; replaced `INSERT` with `MERGE` / conditional upserts.
 - A misrouted ORM arrived on the results port; added MSH.9 filters to every source.
+- The lab resent results when our ACK was late during a slow database window; ACK moved before the write, duplicates absorbed by the order + test key, and queuing turned on so an outage can't lose a result.
 - Queued results were missing after an outage; traced to the stopped SFTP container, and confirmed the queue drained on restart.
 - Java rejected a raw `|` in the FHIR search URL; fixed by URL-encoding it as `%7C`.
 - The public FHIR server's narrative template failed on Observation flags; worked around by sending our own narrative.
