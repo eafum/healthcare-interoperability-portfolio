@@ -96,7 +96,9 @@ Real-world style incidents worked from report to fix:
 - [INC-2093: Pharmacy orders not reaching the pharmacy (RDE^O11)](docs/tickets/INC-2093.md)
 - [FHIR-2101: Lab results not showing correctly in the patient app (ORU → FHIR)](docs/tickets/FHIR-2101.md)
 - [FHIR-2103: Duplicate patients in the patient app (POST vs conditional PUT)](docs/tickets/FHIR-2103.md)
+- [INC-2104: New patients saved with the wrong MRN (filter, PID-3 by type, MERGE, unique index)](docs/tickets/INC-2104.md)
 - [INC-2105: Duplicate lab results every morning (ACK timing, resends and queuing)](docs/tickets/INC-2105.md)
+- [INC-2106: Transfers not updating the bed board; cancelled admissions on the census (A02, A11)](docs/tickets/INC-2106.md)
 
 ---
 
@@ -109,6 +111,7 @@ Real problems found and fixed while building these interfaces (full list in [`do
 - Resent messages created duplicates; replaced `INSERT` with `MERGE` / conditional upserts.
 - A misrouted ORM arrived on the results port; added MSH.9 filters to every source.
 - The lab resent results when our ACK was late during a slow database window; ACK moved before the write, duplicates absorbed by the order + test key, and queuing turned on so an outage can't lose a result.
+- New patients were saved with the wrong MRN, and one walk-in overwrote another; traced across the filter, the PID-3 logic, the MERGE key and a unique constraint.
 - Queued results were missing after an outage; traced to the stopped SFTP container, and confirmed the queue drained on restart.
 - Java rejected a raw `|` in the FHIR search URL; fixed by URL-encoding it as `%7C`.
 - The public FHIR server's narrative template failed on Observation flags; worked around by sending our own narrative.
